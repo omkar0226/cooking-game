@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Cooking Master 🍳</title>
+
+<style>
+*{margin:0;padding:0;box-sizing:border-box;font-family:sans-serif}
+body{
+  background: url('https://images.unsplash.com/photo-1504674900247-0877df9cc836') center/cover no-repeat;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  height:100vh;
+}
+
+.game{
+  background:rgba(255,255,255,0.95);
+  padding:20px;
+  border-radius:20px;
+  width:360px;
+  max-width:95%;
+  text-align:center;
+  box-shadow:0 10px 30px rgba(0,0,0,0.3);
+  position:relative;
+}
+
+.character{
+  position:absolute;
+  top:-60px;
+  left:50%;
+  transform:translateX(-50%);
+  font-size:50px;
+  animation:bounce 1.5s infinite;
+}
+
+@keyframes bounce{
+  0%,100%{transform:translate(-50%,0)}
+  50%{transform:translate(-50%,-10px)}
+}
+
+h1{margin:10px 0}
+#level{font-weight:bold;margin-bottom:10px}
+#coins{margin-bottom:10px;color:#ff9800;font-weight:bold}
+
+#order{
+  background:#fff8dc;
+  padding:10px;
+  border-radius:10px;
+  margin-bottom:15px;
+}
+
+.ingredients{
+  display:flex;
+  flex-wrap:wrap;
+  gap:10px;
+  justify-content:center;
+}
+
+.ingredient-btn{
+  padding:10px;
+  border-radius:10px;
+  font-size:20px;
+  background:#f1f1f1;
+  cursor:pointer;
+  transition:0.2s;
+}
+.ingredient-btn:active{transform:scale(0.9)}
+
+#plate{
+  margin:15px 0;
+  min-height:60px;
+  font-size:22px;
+  border:2px dashed #aaa;
+  border-radius:10px;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  flex-wrap:wrap;
+  padding:10px;
+}
+
+#serve{
+  background:#ff5722;
+  color:white;
+  padding:10px;
+  border:none;
+  border-radius:10px;
+  cursor:pointer;
+}
+
+#result{
+  margin-top:10px;
+  font-weight:bold;
+  min-height:24px;
+}
+
+.progress{
+  height:8px;
+  background:#ddd;
+  border-radius:10px;
+  overflow:hidden;
+  margin-bottom:10px;
+}
+
+.progress-bar{
+  height:100%;
+  width:100%;
+  background:#4caf50;
+  transition:width 1s linear;
+}
+</style>
+</head>
+<body>
+
+<div class="game">
+  <div class="character">👨‍🍳</div>
+
+  <h1>Cooking Master</h1>
+  <div id="level">Level 1</div>
+  <div id="coins">Coins: 0</div>
+
+  <div class="progress">
+    <div class="progress-bar" id="timer"></div>
+  </div>
+
+  <div id="order"></div>
+
+  <div class="ingredients" id="ingredients"></div>
+
+  <h3>Your Plate 👇</h3>
+  <div id="plate"></div>
+
+  <button id="serve">Serve Dish 🍽️</button>
+
+  <div id="result"></div>
+</div>
+
+<script>
+const recipes = [
+  {name:"Burger", items:["🍞","🥩","🍞"]},
+  {name:"Cheese Burger", items:["🍞","🥩","🧀","🍞"]},
+  {name:"Double Patty", items:["🍞","🥩","🥩","🍞"]},
+  {name:"Veg Sandwich", items:["🍞","🥬","🍅","🍞"]},
+  {name:"Cheese Sandwich", items:["🍞","🧀","🍞"]},
+  {name:"Deluxe Burger", items:["🍞","🥩","🧀","🍅","🍞"]},
+  {name:"Salad Mix", items:["🥬","🍅","🥕"]},
+  {name:"Mega Stack", items:["🍞","🥩","🧀","🥩","🍞"]},
+  {name:"Cheese Deluxe", items:["🍞","🧀","🧀","🥩","🍞"]},
+  {name:"Double Cheese", items:["🍞","🧀","🧀","🍞"]},
+  {name:"Healthy Plate", items:["🥬","🥕","🍅","🥬"]},
+  {name:"Triple Patty", items:["🍞","🥩","🥩","🥩","🍞"]},
+  {name:"Cheese Tower", items:["🧀","🧀","🧀"]},
+  {name:"Veg Stack", items:["🍞","🥬","🥕","🍅","🍞"]},
+  {name:"Protein Mix", items:["🥩","🥩","🥩"]},
+  {name:"Ultimate Burger", items:["🍞","🥩","🧀","🥩","🧀","🍞"]},
+  {name:"Green Bowl", items:["🥬","🥬","🥬"]},
+  {name:"Cheese Blast", items:["🧀","🧀","🧀","🧀"]},
+  {name:"Full Combo", items:["🍞","🥩","🧀","🥬","🍅","🍞"]},
+  {name:"Master Dish", items:["🍞","🥩","🧀","🥬","🥕","🍅","🍞"]}
+];
+
+let level = 0;
+let plate = [];
+let coins = 0;
+let time = 100;
+let timerInterval;
+
+const orderDiv = document.getElementById("order");
+const ingredientsDiv = document.getElementById("ingredients");
+const plateDiv = document.getElementById("plate");
+const resultDiv = document.getElementById("result");
+const levelDiv = document.getElementById("level");
+const timerBar = document.getElementById("timer");
+const coinsDiv = document.getElementById("coins");
+
+function loadLevel(){
+  if(level >= recipes.length){
+    resultDiv.innerText = "🏆 You Completed All 20 Levels!";
+    return;
+  }
+
+  plate = [];
+  plateDiv.innerHTML = "";
+  resultDiv.innerText = "";
+
+  let recipe = recipes[level];
+
+  levelDiv.innerText = "Level " + (level+1);
+  coinsDiv.innerText = "Coins: " + coins;
+  orderDiv.innerText = "Make: " + recipe.name + " (" + recipe.items.join(" → ") + ")";
+
+  ingredientsDiv.innerHTML = "";
+  let unique = [...new Set(recipe.items)];
+
+  unique.forEach(item=>{
+    let btn = document.createElement("div");
+    btn.innerText = item;
+    btn.className = "ingredient-btn";
+    btn.onclick = ()=>addIngredient(item);
+    ingredientsDiv.appendChild(btn);
+  });
+
+  startTimer();
+}
+
+function addIngredient(item){
+  plate.push(item);
+
+  let span = document.createElement("span");
+  span.innerText = item + " ";
+  plateDiv.appendChild(span);
+}
+
+function checkDish(){
+  let correct = recipes[level].items;
+
+  if(JSON.stringify(plate) === JSON.stringify(correct)){
+    coins += 10;
+    resultDiv.innerText = "✅ Perfect! +10 coins";
+    level++;
+    setTimeout(loadLevel,1000);
+  }else{
+    resultDiv.innerText = "❌ Wrong! Try Again";
+    plate = [];
+    plateDiv.innerHTML = "";
+  }
+}
+
+function startTimer(){
+  clearInterval(timerInterval);
+  time = 100;
+
+  timerInterval = setInterval(()=>{
+    time--;
+    timerBar.style.width = time + "%";
+
+    if(time <= 0){
+      clearInterval(timerInterval);
+      resultDiv.innerText = "⏰ Time Up!";
+      plate = [];
+      plateDiv.innerHTML = "";
+    }
+  },100);
+}
+
+document.getElementById("serve").onclick = checkDish;
+
+loadLevel();
+</script>
+
+  <!-- Win Modal -->
+  <div id="winModal" style="display:none;position:fixed;inset:0;background:rgba(0,0,0,0.6);align-items:center;justify-content:center;">
+    <div style="background:#fff;padding:20px;border-radius:16px;text-align:center;max-width:300px;">
+      <h2>🏆 Congratulations!</h2>
+      <p style="margin-top:10px;font-size:16px;color:#e91e63;font-weight:bold;">💖 Surprise Message 💖</p>
+      <p id="loveMessage" style="font-size:14px;margin-top:8px;"></p>
+      <p>You completed all 20 levels!</p>
+      <p id="finalCoins"></p>
+      <button onclick="restartGame()" style="margin-top:10px;padding:10px 14px;border:none;border-radius:10px;background:#4caf50;color:#fff;cursor:pointer;">Play Again</button>
+    </div>
+  </div>
+
+<script>
+// --- existing script above remains ---
+
+// Patch: show win modal
+const winModal = document.getElementById("winModal");
+const finalCoins = document.getElementById("finalCoins");
+
+function showWin(){
+  const message = "umm cupcake sorry about yesterday mla nahi jamat feelings vyakta karayla pn mi jeh feel karto teh real aahe and tuzha sathich aahe and mi kalji ghein pudhe han aata paragraph nahi lihit basat pn tula chalel tr just tu yes bol ki awdel tula mazha sobat life cha pudhe prawas karayla i am not proposing you 😅";
+  document.getElementById("loveMessage").innerText = message;
+  finalCoins.innerText = "Total Coins: " + coins;
+  winModal.style.display = "flex";
+}
+
+function restartGame(){
+  level = 0;
+  coins = 0;
+  winModal.style.display = "none";
+  loadLevel();
+}
+
+// Override loadLevel end condition
+const _oldLoadLevel = loadLevel;
+loadLevel = function(){
+  if(level >= recipes.length){
+    clearInterval(timerInterval);
+    showWin();
+    return;
+  }
+  _oldLoadLevel();
+}
+</script>
+
+</body>
+</html>
